@@ -12,7 +12,7 @@ jobs:
       - run: |
           time python3 matr/build.py out/matr cache
           du -sh out/matr out/matr/* cache; ls out/matr/202611/p | wc -l; cat out/matr/index.json
-          python3 -c "import json;d=json.load(open('out/matr/202610/p/MA.json'));M=d['M'];O=d['O'];print(sum(r[-1] for r in d['r'] if M[r[1]]=='LAND ROVER' and 'RANGE ROVER SPORT' in O[r[2]]))"
-          mkdir -p muestra && cp -r out/matr/index.json out/matr/202611 out/matr/202610 muestra/
+          rm -rf muestra; mkdir -p muestra && cp -r out/matr/index.json out/matr/202611 out/matr/202610 out/matr/202511 out/matr/2025 out/matr/2026 muestra/
+          python3 -c "import json;print(json.load(open('out/matr/index.json'))['anios'])"
           git config user.name godinoo14-pixel; git config user.email godinoo14-pixel@users.noreply.github.com
           git add muestra && git commit -q -m "Muestra de salida" && git push -q origin sonda-matr

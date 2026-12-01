@@ -7,7 +7,6 @@ import sys, os, io, json, zipfile, datetime, collections, urllib.request, urllib
 OUT, CACHE = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True); os.makedirs(CACHE, exist_ok=True)
 BASE = "https://www.dgt.es/microdatos/salida/{y}/{m}/vehiculos/matriculaciones/"
-DESDE = (2026, 1)
 TRAMITES = set("158B")
 P = ["VI","AB","A","AL","AV","BA","IB","B","BU","CC","CA","CS","CR","CO","C","CU","GI","GR","GU","SS","H","HU","J","LE","L","LO","LU","M","MA","MU","NA","OU","O","P","GC","PO","SA","TF","S","SG","SE","SO","T","TE","TO","V","VA","BI","ZA","Z","CE","ML","EX","DS"]
 PI = {p: i for i, p in enumerate(P)}
@@ -62,11 +61,33 @@ def save(path, c):
     json.dump([list(k) + [n] for k, n in c.items()], open(path, "w"), ensure_ascii=False, separators=(",", ":"))
 
 hoy = datetime.date.today()
+DESDE = (hoy.year - 1, 1)   # el año pasado completo y el actual
 meses = []; y, m = DESDE
 while (y, m) <= (hoy.year, hoy.month):
     meses.append((y, m)); y, m = (y + 1, 1) if m == 12 else (y, m + 1)
 
-idx = []
+def write(k, c):
+    od = f"{OUT}/{k}"; os.makedirs(od + "/p", exist_ok=True)
+    M = sorted({x[3] for x in c}); MI = {s: i for i, s in enumerate(M)}
+    O = sorted({x[4] for x in c}); OI = {s: i for i, s in enumerate(O)}
+    nac = collections.Counter(); por = collections.defaultdict(collections.Counter)
+    for (p, ine, mun, marca, mod, t, f, nu), n in c.items():
+        pi = PI.get(p, PI["DS"])
+        nac[(pi, MI[marca], OI[mod], t, f, nu)] += n
+        por[P[pi]][(ine, mun, marca, mod, t, f, nu)] += n
+    json.dump({"mes": k, "P": P, "M": M, "O": O,
+               "r": [list(x) + [n] for x, n in sorted(nac.items())]}, open(f"{od}/es.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    for p, pc in por.items():
+        U = sorted({(x[0], x[1]) for x in pc}, key=lambda u: u[1]); UI = {u: i for i, u in enumerate(U)}
+        pm = sorted({x[2] for x in pc}); pmi = {s: i for i, s in enumerate(pm)}
+        po = sorted({x[3] for x in pc}); poi = {s: i for i, s in enumerate(po)}
+        rows = collections.Counter()
+        for (ine, mun, marca, mod, t, f, nu), n in pc.items():
+            rows[(UI[(ine, mun)], pmi[marca], poi[mod], t, f, nu)] += n
+        json.dump({"U": [list(u) for u in U], "M": pm, "O": po, "r": [list(x) + [n] for x, n in sorted(rows.items())]},
+                  open(f"{od}/p/{p}.json", "w"), ensure_ascii=False, separators=(",", ":"))
+
+idx = []; POR_MES = {}
 for (y, m) in meses:
     k = f"{y}{m:02d}"; cm = f"{CACHE}/{k}.mensual.json"
     c = load(cm); fuente = "mensual"; hasta = None
@@ -90,26 +111,16 @@ for (y, m) in meses:
             dia += datetime.timedelta(days=1)
         if not c:
             print(k, "sin datos"); continue
-    # Salida del mes
-    od = f"{OUT}/{k}"; os.makedirs(od + "/p", exist_ok=True)
-    M = sorted({x[3] for x in c}); MI = {s: i for i, s in enumerate(M)}
-    O = sorted({x[4] for x in c}); OI = {s: i for i, s in enumerate(O)}
-    nac = collections.Counter(); por = collections.defaultdict(collections.Counter)
-    for (p, ine, mun, marca, mod, t, f, nu), n in c.items():
-        pi = PI.get(p, PI["DS"])
-        nac[(pi, MI[marca], OI[mod], t, f, nu)] += n
-        por[P[pi]][(ine, mun, marca, mod, t, f, nu)] += n
-    json.dump({"mes": k, "fuente": fuente, "hasta": hasta.strftime("%d/%m/%Y") if hasta else None, "P": P, "M": M, "O": O,
-               "r": [list(x) + [n] for x, n in sorted(nac.items())]}, open(f"{od}/es.json", "w"), ensure_ascii=False, separators=(",", ":"))
-    for p, pc in por.items():
-        U = sorted({(x[0], x[1]) for x in pc}, key=lambda u: u[1]); UI = {u: i for i, u in enumerate(U)}
-        pm = sorted({x[2] for x in pc}); pmi = {s: i for i, s in enumerate(pm)}
-        po = sorted({x[3] for x in pc}); poi = {s: i for i, s in enumerate(po)}
-        rows = collections.Counter()
-        for (ine, mun, marca, mod, t, f, nu), n in pc.items():
-            rows[(UI[(ine, mun)], pmi[marca], poi[mod], t, f, nu)] += n
-        json.dump({"U": [list(u) for u in U], "M": pm, "O": po, "r": [list(x) + [n] for x, n in sorted(rows.items())]},
-                  open(f"{od}/p/{p}.json", "w"), ensure_ascii=False, separators=(",", ":"))
+    write(k, c)
+    POR_MES[k] = c
     idx.append({"mes": k, "fuente": fuente, "hasta": hasta.strftime("%d/%m/%Y") if hasta else None, "total": sum(c.values())})
-    print(k, fuente, "total", sum(c.values()), "filas", len(nac))
-json.dump({"meses": idx, "actualizado": hoy.strftime("%d/%m/%Y")}, open(f"{OUT}/index.json", "w"), ensure_ascii=False)
+    print(k, fuente, "total", sum(c.values()))
+anios = []
+for an in sorted({k[:4] for k in POR_MES}):
+    c = collections.Counter()
+    ks = [k for k in POR_MES if k[:4] == an]
+    for k in ks: c.update(POR_MES[k])
+    write(an, c); ult = [x for x in idx if x["mes"] in ks][-1]
+    anios.append({"mes": an, "fuente": "anual", "meses": len(ks), "hasta": ult["hasta"] if ult["fuente"] == "diario" else None, "ultimo": max(ks), "total": sum(c.values())})
+    print(an, "año", len(ks), "meses", sum(c.values()))
+json.dump({"meses": idx, "anios": anios, "actualizado": hoy.strftime("%d/%m/%Y")}, open(f"{OUT}/index.json", "w"), ensure_ascii=False)
