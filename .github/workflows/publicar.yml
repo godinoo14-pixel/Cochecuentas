@@ -19,6 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Recuperar matriculaciones ya procesadas
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.matr-cache
+          key: matr-${{ github.run_id }}
+          restore-keys: matr-
       - name: Descargar fichero de distintivos de la DGT y generar datos
         run: |
           curl -sSL --retry 3 --max-time 600 -o d.zip https://www.dgt.es/microdatos/salida/distintivoAmbiental/export_dist_ambiental.zip
@@ -27,7 +33,14 @@ jobs:
           rsync -a --exclude .git --exclude .github --exclude d --exclude d.zip --exclude _site ./ _site/
           python3 .github/dgt/build.py d/export_distintivo_ambiental.txt _site/dgt
           python3 .github/carb/build.py _site/carb || echo 'AVISO: no se pudieron actualizar los carburantes'
+          python3 .github/matr/build.py _site/matr ~/.matr-cache || echo 'AVISO: no se pudieron actualizar las matriculaciones'
           du -sh _site/dgt; ls _site/dgt/m | wc -l; ls _site/dgt/o | wc -l
+      - name: Guardar matriculaciones procesadas
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.matr-cache
+          key: matr-${{ github.run_id }}
       - name: Esperar a que termine la publicación automática de la rama
         if: github.event_name == 'push'
         env:
