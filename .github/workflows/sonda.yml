@@ -1,0 +1,27 @@
+name: Sonda matriculaciones
+on:
+  push:
+    branches: [sonda-matr]
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          set +e
+          curl -sSL --max-time 300 -o m.zip https://www.dgt.es/microdatos/salida/2026/10/vehiculos/matriculaciones/export_mensual_mat_202610.zip; ls -la m.zip; file m.zip
+          unzip -l m.zip; unzip -o -q m.zip -d m; ls -la m
+          f=$(ls m/* | head -1); wc -l "$f"; file "$f"
+          head -c 2200 "$f" | iconv -f latin1 -t utf8 | cat -A | head -5
+          cat > a.py <<'P'
+          import sys,collections
+          c=collections.Counter();t=collections.Counter();L=collections.Counter();u=collections.Counter();n=0
+          for l in open(sys.argv[1],encoding='latin-1'):
+              n+=1;L[len(l.rstrip('\r\n'))]+=1;c[l[156:157]]+=1;t[l[91:93]]+=1;u[l[178:179]]+=1
+          print('lineas',n,'longitudes',L.most_common(5));print('tramite',c.most_common());print('tipo',t.most_common(15));print('nu',u.most_common())
+          rr=[l for l in open(sys.argv[1],encoding='latin-1') if 'RANGE ROVER SPORT' in l[47:69]][:3]
+          for l in rr: print(repr(l[:260])); print(repr(l[150:240]))
+          P
+          python3 a.py "$f"
+          for u in "2026/11/vehiculos/matriculaciones/export_mat_20261127.zip" "2026/11/vehiculos/matriculaciones/export_mat_20261130.zip" "2026/11/vehiculos/matriculaciones/export_mensual_mat_202611.zip" "2026/12/vehiculos/matriculaciones/export_mat_20261130.zip" "2026/11/vehiculos/matriculaciones/export_mat_20261126.zip"; do echo "$u: $(curl -s -o /dev/null -w '%{http_code} %{size_download}' --max-time 120 https://www.dgt.es/microdatos/salida/$u)"; done
+          curl -sSL --max-time 60 https://www.dgt.es/menusecundario/dgt-en-cifras/matraba-listados/matriculaciones-automoviles-diario.html | grep -o 'microdatos/salida[^"]*' | head -5
+          curl -sSL --max-time 60 https://www.dgt.es/menusecundario/dgt-en-cifras/matraba-listados/ | grep -o 'matraba-listados/[^"]*' | sort -u | head -30
