@@ -6,7 +6,7 @@ Calculadoras gratuitas en español para España, sin registro. Cada página expl
 
 ## Herramientas
 
-- [Etiqueta DGT por matrícula: consulta qué distintivo tiene tu coche](https://cochecuentas.es/etiqueta-dgt.html): Escribe la matrícula y te decimos al instante la etiqueta medioambiental oficial de tu coche o moto: 0, ECO, C, B o sin etiqueta. Datos oficiales de la DGT actualizados a diario.
+- [Etiqueta DGT por matrícula: consultar el distintivo ambiental gratis (0, ECO, C, B)](https://cochecuentas.es/etiqueta-dgt.html): Consulta gratis la etiqueta DGT de tu coche o moto con la matrícula: 0, ECO, C, B o sin etiqueta, con datos oficiales de la DGT de hoy. Cómo conseguir la pegatina, cuánto cuesta y dónde se pone.
 - [Consultar matrícula de un coche gratis: año, etiqueta DGT e ITV](https://cochecuentas.es/historial-coche-matricula.html): Consulta gratis una matrícula y mira de qué año es el coche o la moto, su antigüedad, la etiqueta medioambiental oficial de la DGT y cuándo le toca la próxima ITV. Al instante y sin registro.
 - [Cuándo pasar la ITV: calcula la fecha de tu próxima ITV](https://cochecuentas.es/cuando-pasar-itv.html): Cuándo toca pasar la ITV de tu coche, moto o ciclomotor según la fecha de matriculación: próxima inspección, desde qué día puedes adelantarla y calendario de las siguientes.
 - [¿Cuánto cuesta llenar el depósito hoy? Gasolina y diésel por provincia](https://cochecuentas.es/llenar-deposito.html): Calcula cuánto cuesta llenar el depósito de gasolina o diésel hoy con los precios oficiales del Ministerio: media de España, de tu provincia y en la gasolinera más barata y más cara, y cuántos km haces con él.
