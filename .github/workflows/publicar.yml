@@ -25,6 +25,12 @@ jobs:
           path: ~/.matr-cache
           key: matr-${{ github.run_id }}
           restore-keys: matr-
+      - name: Recuperar los últimos precios de carburantes buenos
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.carb-ok
+          key: carb-${{ github.run_id }}
+          restore-keys: carb-
       - name: Descargar fichero de distintivos de la DGT y generar datos
         run: |
           curl -sSL --retry 3 --max-time 600 -o d.zip https://www.dgt.es/microdatos/salida/distintivoAmbiental/export_dist_ambiental.zip
@@ -32,9 +38,16 @@ jobs:
           mkdir -p _site
           rsync -a --exclude .git --exclude .github --exclude d --exclude d.zip --exclude _site ./ _site/
           python3 .github/dgt/build.py d/export_distintivo_ambiental.txt _site/dgt
-          python3 .github/carb/build.py _site/carb || echo 'AVISO: no se pudieron actualizar los carburantes'
+          if python3 .github/carb/build.py _site/carb; then rm -rf ~/.carb-ok; cp -r _site/carb ~/.carb-ok; echo CARB_OK=1 >> $GITHUB_ENV
+          else echo 'AVISO: no se pudieron actualizar los carburantes; se publican los últimos buenos'; rm -rf _site/carb; [ -d ~/.carb-ok ] && cp -r ~/.carb-ok _site/carb; fi
           python3 .github/matr/build.py _site/matr ~/.matr-cache || echo 'AVISO: no se pudieron actualizar las matriculaciones'
           du -sh _site/dgt; ls _site/dgt/m | wc -l; ls _site/dgt/o | wc -l
+      - name: Guardar los precios de carburantes buenos
+        if: env.CARB_OK == '1'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.carb-ok
+          key: carb-${{ github.run_id }}
       - name: Guardar matriculaciones procesadas
         if: always()
         uses: actions/cache/save@v4

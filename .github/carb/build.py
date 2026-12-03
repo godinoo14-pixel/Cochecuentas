@@ -18,7 +18,16 @@ if src:
 else:
     req = urllib.request.Request("https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/",
                                  headers={'User-Agent': 'Mozilla/5.0 (CocheCuentas)', 'Accept': 'application/json'})
-    raw = urllib.request.urlopen(req, timeout=180).read()
+    import time
+    for intento in range(6):  # el servicio del Ministerio da 503 a ratos: reintenta con espera creciente (~7 min en total)
+        try:
+            raw = urllib.request.urlopen(req, timeout=180).read()
+            break
+        except Exception as ex:
+            print('intento', intento + 1, 'fallido:', ex)
+            if intento == 5:
+                raise
+            time.sleep(15 * 2 ** intento)
 d = json.loads(raw.decode('utf-8-sig'))
 
 F = [('g95', 'Precio Gasolina 95 E5'), ('gA', 'Precio Gasoleo A'), ('g98', 'Precio Gasolina 98 E5'),
