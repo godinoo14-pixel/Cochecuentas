@@ -16,19 +16,26 @@ src = sys.argv[2] if len(sys.argv) > 2 else None
 if src:
     d = json.loads(open(src, 'rb').read().decode('utf-8-sig'))
 else:
-    req = urllib.request.Request("https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/",
-                                 headers={'User-Agent': 'Mozilla/5.0 (CocheCuentas)', 'Accept': 'application/json'})
+    # 15/12/2026: el Ministerio movió el servicio a energia.serviciosmin.gob.es (mismas rutas y formato);
+    # sedeaplicaciones.minetur.gob.es da 503 de forma permanente y queda solo como reserva.
+    HOSTS = ["https://energia.serviciosmin.gob.es", "https://sedeaplicaciones.minetur.gob.es"]
     import time
-    BASE = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"
     H = {'User-Agent': 'Mozilla/5.0 (CocheCuentas)', 'Accept': 'application/json'}
+    BASE = HOSTS[0] + "/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"
     d = None
-    for intento in range(2):  # el servicio del Ministerio da 503 a ratos con el fichero de toda España
-        try:
-            d = json.loads(urllib.request.urlopen(req, timeout=120).read().decode('utf-8-sig'))
+    for host in HOSTS:
+        for intento in range(2):
+            try:
+                req = urllib.request.Request(host + "/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/", headers=H)
+                d = json.loads(urllib.request.urlopen(req, timeout=120).read().decode('utf-8-sig'))
+                print('precios descargados de', host, '| estaciones:', len(d.get('ListaEESSPrecio') or []))
+                break
+            except Exception as ex:
+                print(host, 'intento', intento + 1, 'fallido:', ex)
+                time.sleep(15 * (intento + 1))
+        if d is not None and d.get('ListaEESSPrecio'):
             break
-        except Exception as ex:
-            print('intento', intento + 1, 'fallido:', ex)
-            time.sleep(20 * 2 ** intento)
+        d = None
     if d is None:
         # Plan B (15/12/2026): el mismo servicio oficial, provincia a provincia (respuestas mucho más pequeñas)
         print('Probando provincia a provincia')
