@@ -14,21 +14,43 @@ out = sys.argv[1]
 os.makedirs(out + "/g", exist_ok=True)
 src = sys.argv[2] if len(sys.argv) > 2 else None
 if src:
-    raw = open(src, 'rb').read()
+    d = json.loads(open(src, 'rb').read().decode('utf-8-sig'))
 else:
     req = urllib.request.Request("https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/",
                                  headers={'User-Agent': 'Mozilla/5.0 (CocheCuentas)', 'Accept': 'application/json'})
     import time
-    for intento in range(6):  # el servicio del Ministerio da 503 a ratos: reintenta con espera creciente (~7 min en total)
+    BASE = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"
+    H = {'User-Agent': 'Mozilla/5.0 (CocheCuentas)', 'Accept': 'application/json'}
+    d = None
+    for intento in range(3):  # el servicio del Ministerio da 503 a ratos con el fichero de toda España
         try:
-            raw = urllib.request.urlopen(req, timeout=180).read()
+            d = json.loads(urllib.request.urlopen(req, timeout=180).read().decode('utf-8-sig'))
             break
         except Exception as ex:
             print('intento', intento + 1, 'fallido:', ex)
-            if intento == 5:
-                raise
-            time.sleep(15 * 2 ** intento)
-d = json.loads(raw.decode('utf-8-sig'))
+            time.sleep(20 * 2 ** intento)
+    if d is None:
+        # Plan B (15/12/2026): el mismo servicio oficial, provincia a provincia (respuestas mucho más pequeñas)
+        print('Probando provincia a provincia')
+        lista, fecha, fallos = [], None, []
+        for prov in range(1, 53):
+            ok = False
+            for intento in range(3):
+                try:
+                    r = json.loads(urllib.request.urlopen(urllib.request.Request(BASE + "FiltroProvincia/%02d" % prov, headers=H), timeout=90).read().decode('utf-8-sig'))
+                    lista += r.get('ListaEESSPrecio') or []
+                    fecha = fecha or r.get('Fecha')
+                    ok = True
+                    break
+                except Exception as ex:
+                    time.sleep(5 * (intento + 1))
+            if not ok:
+                fallos.append(prov)
+            time.sleep(1)
+        print('provincias sin datos:', fallos or 'ninguna', '| estaciones:', len(lista))
+        if len(fallos) > 5 or not lista:
+            raise SystemExit('No se pudieron descargar los precios de carburantes')
+        d = {'Fecha': fecha, 'ListaEESSPrecio': lista}
 
 F = [('g95', 'Precio Gasolina 95 E5'), ('gA', 'Precio Gasoleo A'), ('g98', 'Precio Gasolina 98 E5'),
      ('glp', 'Precio Gases licuados del petróleo'), ('gP', 'Precio Gasoleo Premium'), ('gnc', 'Precio Gas Natural Comprimido')]
