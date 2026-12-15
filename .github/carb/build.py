@@ -22,9 +22,9 @@ else:
     BASE = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"
     H = {'User-Agent': 'Mozilla/5.0 (CocheCuentas)', 'Accept': 'application/json'}
     d = None
-    for intento in range(3):  # el servicio del Ministerio da 503 a ratos con el fichero de toda España
+    for intento in range(2):  # el servicio del Ministerio da 503 a ratos con el fichero de toda España
         try:
-            d = json.loads(urllib.request.urlopen(req, timeout=180).read().decode('utf-8-sig'))
+            d = json.loads(urllib.request.urlopen(req, timeout=120).read().decode('utf-8-sig'))
             break
         except Exception as ex:
             print('intento', intento + 1, 'fallido:', ex)
@@ -33,17 +33,21 @@ else:
         # Plan B (15/12/2026): el mismo servicio oficial, provincia a provincia (respuestas mucho más pequeñas)
         print('Probando provincia a provincia')
         lista, fecha, fallos = [], None, []
+        t0 = time.time()
         for prov in range(1, 53):
             ok = False
-            for intento in range(3):
+            if time.time() - t0 > 600 or (len(fallos) >= 3 and not lista):
+                fallos.append(prov)  # sin respuesta: no alargar la publicación de los demás datos
+                continue
+            for intento in range(2):
                 try:
-                    r = json.loads(urllib.request.urlopen(urllib.request.Request(BASE + "FiltroProvincia/%02d" % prov, headers=H), timeout=90).read().decode('utf-8-sig'))
+                    r = json.loads(urllib.request.urlopen(urllib.request.Request(BASE + "FiltroProvincia/%02d" % prov, headers=H), timeout=25).read().decode('utf-8-sig'))
                     lista += r.get('ListaEESSPrecio') or []
                     fecha = fecha or r.get('Fecha')
                     ok = True
                     break
                 except Exception as ex:
-                    time.sleep(5 * (intento + 1))
+                    time.sleep(3)
             if not ok:
                 fallos.append(prov)
             time.sleep(1)
