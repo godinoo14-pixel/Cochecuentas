@@ -41,6 +41,7 @@ Calculadoras gratuitas en español para España, sin registro. Cada página expl
 - [¿Por qué letra van las matrículas hoy? Última y por año](https://cochecuentas.es/ultima-matricula.html): Última matrícula registrada en la DGT, actualizada cada día, y tabla de matrículas por año: mira de qué año es un coche por sus letras, de 2000 a 2026.
 - [Contrato de compraventa de coche entre particulares: modelo para rellenar](https://cochecuentas.es/contrato-compraventa-coche.html): Modelo de contrato de compraventa de vehículo para rellenar paso a paso: entre particulares, venta a una compraventa o de concesionario a particular. Con señal, cargas, multas y vicios ocultos. Gratis, en PDF o Word.
 - [Contrato de señal o reserva de coche: modelo de arras para rellenar](https://cochecuentas.es/contrato-senal-coche.html): Modelo de contrato de señal o reserva para comprar un coche: importe de las arras, fecha límite y qué pasa si el comprador o el vendedor se echan atrás. Rellénalo paso a paso e imprímelo gratis.
+- [Viaje en coche en Navidad: qué revisar, cuánto cuesta y multas](https://cochecuentas.es/guia-viaje-coche-navidad.html): Guía para viajar en coche estas fiestas: revisión antes de salir, coste del viaje con el precio de la gasolina de hoy, paradas, alcohol y las multas más comunes.
 
 ## Sobre el sitio
 
