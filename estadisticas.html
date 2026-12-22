@@ -23,7 +23,7 @@ if(FAIL&&!OK){document.getElementById('sum').insertAdjacentHTML('beforeend','<p 
 const vis=(await Promise.all(days.slice(0,12).map((d,i)=>g('d-'+dk(d),i*200)))).concat([td,yd].reverse()).map(x=>x||0);
 vis[12]=yd||0;vis[13]=td||0;const w7=vis.slice(7).reduce((a,b)=>a+b,0);
 document.getElementById('sum').children[2].outerHTML=box('Últimos 7 días',w7,'');
-const mx=Math.max(1,...vis);document.getElementById('bars').innerHTML=vis.map((v,i)=>'<div title="'+days[i].toLocaleDateString('es-ES')+': '+v+'" style="flex:1;height:'+Math.max(3,Math.round(v/mx*100))+'%;background:#d9480f;border-radius:3px 3px 0 0"></div>').join('');
+const mx=Math.max(1,...vis);document.getElementById('bars').innerHTML=vis.map((v,i)=>'<div title="'+days[i].toLocaleDateString('es-ES')+': '+v+'" style="flex:1;height:'+Math.max(3,Math.round(v/mx*100))+'%;background:#c2410c;border-radius:3px 3px 0 0"></div>').join('');
 document.getElementById('bl').innerHTML='<span>'+days[0].toLocaleDateString('es-ES',{day:'numeric',month:'short'})+'</span><span>hoy</span>';
 const rows=[];for(const [s,n] of P){rows.push([n,s,(await g('p-'+s,150))||0]);rows.sort((a,b)=>b[2]-a[2]);document.getElementById('pg').innerHTML='<tr><th>Página</th><th>Visitas</th></tr>'+rows.map(r=>'<tr><td><a href="'+(r[1]=='index'?'./':r[1]+'.html')+'">'+r[0]+'</a></td><td>'+r[2].toLocaleString('es-ES')+'</td></tr>').join('');}
 })();
